@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACCESS GRANTED — BRATYA</title>
+<style>
+  :root{--g:#00ff66;--g2:#00c853;--dim:#0a3d1f;--bg:#000;--red:#ff2b2b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--g);font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+  #matrix{position:fixed;inset:0;z-index:0;opacity:.55}
+  .scan{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,255,102,.05) 0 1px,transparent 1px 3px);mix-blend-mode:screen}
+  .vig{position:fixed;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 200px 60px #000}
+  .wrap{position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;padding:16px}
+  .term{width:min(880px,96vw);max-height:92vh;overflow:auto;background:rgba(0,8,3,.86);border:1px solid var(--g2);border-radius:10px;box-shadow:0 0 40px rgba(0,255,102,.25),inset 0 0 60px rgba(0,255,102,.06)}
+  .bar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--dim);background:rgba(0,255,102,.06)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .r{background:#ff5f56}.y{background:#ffbd2e}.gg{background:#27c93f}
+  .bar .t{margin-left:8px;color:var(--g2);font-size:.78rem;letter-spacing:.08em;opacity:.8}
+  .body{padding:26px 24px 30px}
+  .glitch{font-size:clamp(2.2rem,9vw,5rem);font-weight:800;letter-spacing:.06em;line-height:1;color:var(--g);position:relative;text-shadow:0 0 18px rgba(0,255,102,.7);animation:glitch 2.8s infinite}
+  .glitch::before,.glitch::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%}
+  .glitch::before{color:#00e5ff;transform:translate(2px,-2px);clip-path:inset(0 0 55% 0);animation:gl1 2.2s infinite linear alternate-reverse;opacity:.8}
+  .glitch::after{color:var(--red);transform:translate(-2px,2px);clip-path:inset(55% 0 0 0);animation:gl2 1.9s infinite linear alternate-reverse;opacity:.8}
+  @keyframes glitch{0%,92%,100%{transform:none}93%{transform:skewX(2deg)}95%{transform:skewX(-2deg)}97%{transform:none}}
+  @keyframes gl1{0%{clip-path:inset(0 0 92% 0)}25%{clip-path:inset(30% 0 55% 0)}50%{clip-path:inset(70% 0 12% 0)}75%{clip-path:inset(15% 0 78% 0)}100%{clip-path:inset(0 0 60% 0)}}
+  @keyframes gl2{0%{clip-path:inset(80% 0 0 0)}33%{clip-path:inset(40% 0 35% 0)}66%{clip-path:inset(10% 0 72% 0)}100%{clip-path:inset(60% 0 5% 0)}}
+  .kick{margin:10px 0 20px;color:var(--g2);letter-spacing:.28em;font-size:.8rem;text-transform:uppercase;opacity:.85}
+  .line{white-space:pre-wrap;word-break:break-word;font-size:.95rem;line-height:1.85;color:var(--g)}
+  .line .p{color:var(--g2)}
+  .line .ok{color:#00e5ff}
+  .line .warn{color:#ffd400}
+  .line .bad{color:var(--red)}
+  .cursor{display:inline-block;width:9px;height:1.05em;background:var(--g);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .sig{margin-top:22px;font-size:.72rem;color:var(--dim);letter-spacing:.14em;line-height:1.6}
+  .sig strong{color:var(--g2)}
+  .btn{margin-top:18px;display:inline-block;cursor:pointer;border:1px solid var(--g2);color:var(--g);background:transparent;font:inherit;font-size:.8rem;letter-spacing:.12em;padding:8px 16px;border-radius:6px;text-transform:uppercase}
+  .btn:hover{background:rgba(0,255,102,.12);box-shadow:0 0 16px rgba(0,255,102,.35)}
+  @media (prefers-reduced-motion: reduce){.glitch,.glitch::before,.glitch::after,.cursor{animation:none}#matrix{display:none}}
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<div class="scan"></div><div class="vig"></div>
+<div class="wrap">
+  <div class="term">
+    <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot gg"></span><span class="t">bratya@kali — /dev/fun</span></div>
+    <div class="body">
+      <div class="glitch" data-t="PWNED">PWNED</div>
+      <div class="kick">you have been redirected</div>
+      <div id="feed" class="line"></div>
+      <div class="sig">payload: <strong>reflected XSS → redirect</strong><br>authorized bug-bounty PoC · nothing was damaged · <strong>Done by BRATYA</strong></div>
+      <button class="btn" id="replay">↻ replay trace</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var c=document.getElementById('matrix'),x=c.getContext('2d');
+  var chars='アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789BRATYA<>/\\$#!?{}[]'.split('');
+  var fs=15,cols,drops;
+  function resize(){c.width=innerWidth;c.height=innerHeight;cols=Math.floor(c.width/fs);drops=Array(cols).fill(0).map(function(){return Math.random()*c.height/fs;});}
+  resize();addEventListener('resize',resize);
+  function draw(){
+    x.fillStyle='rgba(0,0,0,0.07)';x.fillRect(0,0,c.width,c.height);
+    x.font=fs+'px monospace';
+    for(var i=0;i<cols;i++){
+      var ch=chars[(Math.random()*chars.length)|0];
+      x.fillStyle = Math.random()<0.02 ? '#b6ffcf' : '#00b34a';
+      x.fillText(ch,i*fs,drops[i]*fs);
+      if(drops[i]*fs>c.height && Math.random()>0.975) drops[i]=0;
+      drops[i]++;
+    }
+  }
+  setInterval(draw,45);
+
+  var feed=document.getElementById('feed');
+  var script=[
+    ['p','  root@target:~# '],['',' '],
+    ['p','[+] '],['','establishing connection ... '],['ok','OK\n'],
+    ['p','[+] '],['','delivering payload via reflected parameter ... '],['ok','200\n'],
+    ['p','[+] '],['','reflected XSS confirmed '],['ok','✓\n'],
+    ['p','[+] '],['','you got redirected '],['bad','→ PWNED\n'],
+    ['','\n'],['p','  root@target:~# '],['','echo "Done by BRATYA" '],['ok','█\n']
+  ];
+  var idx=0,ci=0,cur=document.createElement('span');cur.className='cursor';
+  function type(){
+    if(idx>=script.length){cur.style.display='none';return;}
+    var seg=script[idx], cls=seg[0], txt=seg[1];
+    if(!seg.sp){seg.sp=document.createElement('span');seg.sp.className=cls;seg.sp.textContent='';feed.appendChild(seg.sp);}
+    var span=seg.sp;
+    if(ci<txt.length){ span.textContent+=txt[ci++]; }
+    else { idx++;ci=0; }
+    feed.appendChild(cur);
+    setTimeout(type, txt.length>40?14:28);
+  }
+  function clearFeed(){feed.innerHTML='';idx=0;ci=0;cur.style.display='inline-block';type();}
+  cur.style.display='inline-block';feed.appendChild(cur);type();
+  document.getElementById('replay').addEventListener('click',function(){clearFeed();});
+})();
+</script>
+</body>
+</html>
